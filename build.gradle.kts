@@ -85,6 +85,7 @@ intellijPlatform {
 
         ideaVersion {
             sinceBuild = providers.gradleProperty("pluginSinceBuild")
+            untilBuild = provider { null } // open upper bound: new IDEs are checked by the scheduled verification workflow
         }
     }
 
