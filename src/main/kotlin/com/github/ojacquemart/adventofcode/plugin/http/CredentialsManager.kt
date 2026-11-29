@@ -3,13 +3,21 @@ package com.github.ojacquemart.adventofcode.plugin.http
 import com.github.ojacquemart.adventofcode.plugin.Aoc
 import com.intellij.credentialStore.Credentials
 import com.intellij.ide.passwordSafe.PasswordSafe
-import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.components.Service
+import com.intellij.openapi.components.service
 import com.intellij.openapi.diagnostic.logger
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import java.util.concurrent.atomic.AtomicBoolean
 
-@Service
+/**
+ * Owns the Advent of Code session cookie stored in the IDE password safe, and the "logged in" state derived from it.
+ *
+ * Password safe access is blocking, so writes run in the background on a single-threaded dispatcher:
+ * they reach the store in call order. [isLoggedIn] is updated immediately and is safe to read from any thread.
+ */
+@Service(Service.Level.APP)
 class CredentialsManager(
     private val cs: CoroutineScope,
 ) {
@@ -19,42 +27,44 @@ class CredentialsManager(
 
         @JvmStatic
         val instance: CredentialsManager
-            get() = ApplicationManager.getApplication().getService(CredentialsManager::class.java)
-
+            get() = service()
     }
 
+    @Suppress("OPT_IN_USAGE")
+    private val storeDispatcher = Dispatchers.IO.limitedParallelism(1)
+
+    private val initialized = AtomicBoolean(false)
+
+    @Volatile
+    var isLoggedIn: Boolean = false
+        private set
+
+    /** Loads the login state once per IDE session; later calls (one per opened project) do nothing. */
     fun init() {
-        cs.launch {
-            val credentials = getCredentials()
+        if (!initialized.compareAndSet(false, true)) return
 
-            init(credentials)
+        cs.launch(storeDispatcher) {
+            LOGGER.debug("Init credentials")
+
+            isLoggedIn = getCredentials()?.password != null
         }
-    }
-
-    private fun init(credentials: Credentials?) {
-        LOGGER.debug("Init credentials")
-
-        updateState(credentials)
     }
 
     fun update(credentials: Credentials) {
         LOGGER.debug("Update credentials")
 
-        PasswordSafe.instance.set(Aoc.CREDENTIAL_ATTRS, credentials)
-        updateState(credentials)
-    }
-
-    private fun updateState(credentials: Credentials?) {
-        Aoc.State.changeSessionSet(credentials?.password)
+        isLoggedIn = credentials.password != null
+        cs.launch(storeDispatcher) { PasswordSafe.instance.set(Aoc.CREDENTIAL_ATTRS, credentials) }
     }
 
     fun clear() {
         LOGGER.debug("Clear credentials")
 
-        PasswordSafe.instance.set(Aoc.CREDENTIAL_ATTRS, null)
-        Aoc.State.changeSessionSet(null)
+        isLoggedIn = false
+        cs.launch(storeDispatcher) { PasswordSafe.instance.set(Aoc.CREDENTIAL_ATTRS, null) }
     }
 
+    /** Blocking: call off the EDT. */
     fun getCredentials(): Credentials? =
         PasswordSafe.instance.get(Aoc.CREDENTIAL_ATTRS)
 

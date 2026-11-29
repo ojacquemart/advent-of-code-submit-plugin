@@ -2,7 +2,7 @@ package com.github.ojacquemart.adventofcode.plugin.fileeditor
 
 import com.github.ojacquemart.adventofcode.plugin.Aoc
 import com.github.ojacquemart.adventofcode.plugin.http.CredentialsManager
-import com.github.ojacquemart.adventofcode.plugin.http.HttpClientProvider.SESSION_COOKIE
+import com.github.ojacquemart.adventofcode.plugin.http.AocHttp.SESSION_COOKIE
 import com.github.ojacquemart.adventofcode.plugin.tree.Day
 import com.intellij.credentialStore.Credentials
 import com.intellij.ide.util.PropertiesComponent
@@ -13,7 +13,6 @@ import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.util.Key
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.ui.jcef.JBCefBrowser
-import io.ktor.http.*
 import org.cef.browser.CefBrowser
 import org.cef.browser.CefFrame
 import org.cef.callback.CefCookieVisitor
@@ -24,6 +23,7 @@ import org.cef.network.CefCookieManager
 import org.cef.network.CefRequest.TransitionType
 import org.jetbrains.annotations.Nls
 import java.beans.PropertyChangeListener
+import java.net.HttpURLConnection
 import javax.swing.JComponent
 
 class AocFileEditor(private val file: Day) : FileEditor, CefCookieVisitor, DumbAware {
@@ -40,7 +40,7 @@ class AocFileEditor(private val file: Day) : FileEditor, CefCookieVisitor, DumbA
             override fun onLoadEnd(browser: CefBrowser?, frame: CefFrame?, httpStatusCode: Int) {
                 super.onLoadEnd(browser, frame, httpStatusCode)
 
-                if (httpStatusCode == HttpStatusCode.OK.value) {
+                if (httpStatusCode == HttpURLConnection.HTTP_OK) {
                     visitCookies()
                 }
             }

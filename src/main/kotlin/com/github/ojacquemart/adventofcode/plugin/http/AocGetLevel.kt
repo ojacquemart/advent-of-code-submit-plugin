@@ -1,11 +1,7 @@
 package com.github.ojacquemart.adventofcode.plugin.http
 
 import com.github.ojacquemart.adventofcode.plugin.Answer
-import com.github.ojacquemart.adventofcode.plugin.http.HttpClientProvider.httpClient
 import com.intellij.openapi.diagnostic.logger
-import io.ktor.client.request.*
-import io.ktor.client.statement.*
-import kotlinx.coroutines.runBlocking
 
 object AocGetLevel {
 
@@ -14,17 +10,13 @@ object AocGetLevel {
 
     private val LOGGER = logger<AocGetLevel>()
 
-    fun getLevel(yearDay: Answer.YearDay): Answer.Level? = runBlocking {
+    fun getLevel(yearDay: Answer.YearDay): Answer.Level? {
         LOGGER.debug("Getting level for $yearDay")
 
-        val body = httpClient
-            .request("${yearDay.year}/day/${yearDay.day}")
-            .bodyAsText()
-
-        resolveLevel(body)
+        return resolveLevel(AocHttp.get("${yearDay.year}/day/${yearDay.day}"))
     }
 
-    private fun resolveLevel(body: String) =
+    internal fun resolveLevel(body: String) =
         if (body.contains(DONE_PATTERN)) null
         else if (body.contains(PART_1_PATTERN)) Answer.Level.PART_2
         else Answer.Level.PART_1

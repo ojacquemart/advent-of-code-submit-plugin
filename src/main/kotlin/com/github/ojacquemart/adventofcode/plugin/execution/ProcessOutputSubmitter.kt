@@ -5,8 +5,10 @@ import com.github.ojacquemart.adventofcode.plugin.Aoc
 import com.github.ojacquemart.adventofcode.plugin.http.AocGetLevel
 import com.github.ojacquemart.adventofcode.plugin.http.AocSubmitAnswer
 import com.intellij.notification.NotificationGroupManager
+import com.intellij.openapi.project.Project
 
-class ProcessOutputSubmitter {
+/** Blocking: resolves the level to submit, posts the answer and reports the feedback. Call off the EDT. */
+class ProcessOutputSubmitter(private val project: Project) {
 
     companion object {
         private const val NOTIFICATION_TITLE = "AOC Submit"
@@ -29,7 +31,7 @@ class ProcessOutputSubmitter {
         NotificationGroupManager.getInstance()
             .getNotificationGroup(Aoc.ID)
             .createNotification("$NOTIFICATION_TITLE - $yearDay", feedback.message, feedback.getNotificationType())
-            .notify(null)
+            .notify(project)
     }
 
 }

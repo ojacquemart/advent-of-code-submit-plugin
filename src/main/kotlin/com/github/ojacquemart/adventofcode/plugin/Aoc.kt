@@ -1,7 +1,6 @@
 package com.github.ojacquemart.adventofcode.plugin
 
 import com.intellij.credentialStore.CredentialAttributes
-import com.intellij.credentialStore.OneTimeString
 import com.intellij.credentialStore.generateServiceName
 import com.intellij.openapi.util.IconLoader.getIcon
 import java.time.ZoneId
@@ -25,13 +24,5 @@ object Aoc {
     const val FIRST_YEAR_12_DAYS = 2025
 
     val CREDENTIAL_ATTRS = CredentialAttributes(generateServiceName("aoc-submit", ID))
-
-    object State {
-        var isSessionSet: Boolean = false
-
-        fun changeSessionSet(session: OneTimeString?) {
-            isSessionSet = session != null
-        }
-    }
 
 }

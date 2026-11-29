@@ -1,6 +1,6 @@
 package com.github.ojacquemart.adventofcode.plugin.execution
 
-import com.github.ojacquemart.adventofcode.plugin.Aoc
+import com.github.ojacquemart.adventofcode.plugin.http.CredentialsManager
 import com.intellij.execution.configurations.ConfigurationInfoProvider
 import com.intellij.execution.configurations.RunProfile
 import com.intellij.execution.configurations.RunnerSettings
@@ -28,7 +28,7 @@ class AocJavaRunner : DefaultJavaProgramRunner() {
     override fun getRunnerId(): String = RUNNER_ID
 
     override fun canRun(executorId: String, profile: RunProfile): Boolean =
-        Aoc.State.isSessionSet && executorId == AocExecutor.ID
+        CredentialsManager.instance.isLoggedIn && executorId == AocExecutor.ID
 
     override fun createConfigurationData(settingsProvider: ConfigurationInfoProvider): RunnerSettings = Data()
 

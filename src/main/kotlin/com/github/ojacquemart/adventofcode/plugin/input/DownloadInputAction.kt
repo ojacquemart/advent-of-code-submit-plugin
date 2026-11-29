@@ -2,17 +2,14 @@ package com.github.ojacquemart.adventofcode.plugin.input
 
 import com.github.ojacquemart.adventofcode.plugin.Answer
 import com.github.ojacquemart.adventofcode.plugin.Aoc
-import com.github.ojacquemart.adventofcode.plugin.http.AocDownloadInput
+import com.github.ojacquemart.adventofcode.plugin.AocTasks
+import com.github.ojacquemart.adventofcode.plugin.http.CredentialsManager
 import com.intellij.notification.NotificationGroupManager
 import com.intellij.notification.NotificationType
 import com.intellij.openapi.actionSystem.ActionUpdateThread
 import com.intellij.openapi.actionSystem.AnAction
 import com.intellij.openapi.actionSystem.AnActionEvent
 import com.intellij.openapi.actionSystem.CommonDataKeys
-import com.intellij.openapi.application.WriteAction
-import com.intellij.openapi.project.Project
-import com.intellij.openapi.vfs.LocalFileSystem
-import com.intellij.openapi.vfs.VfsUtil
 import com.intellij.openapi.vfs.VirtualFile
 import java.io.File
 
@@ -45,7 +42,7 @@ class DownloadInputAction : AnAction() {
         SUPPORTED_FILE_TYPES.contains(file.fileType.defaultExtension)
 
     override fun actionPerformed(event: AnActionEvent) =
-        if (!Aoc.State.isSessionSet) notifyNoSession() else performAction(event)
+        if (!CredentialsManager.instance.isLoggedIn) notifyNoSession() else performAction(event)
 
     private fun performAction(event: AnActionEvent) {
         val file = event.getData(CommonDataKeys.VIRTUAL_FILE) ?: return
@@ -62,30 +59,8 @@ class DownloadInputAction : AnAction() {
             return
         }
 
-        createDirectoryIfMissing(project, yearDay)
-        downloadAndWriteInput(yearDay, inputFile)
-    }
-
-    private fun downloadAndWriteInput(yearDay: Answer.YearDay, inputFile: File) {
-        val input = AocDownloadInput.download(yearDay)
-
-        WriteAction.run<RuntimeException> {
-            inputFile.writeText(input)
-
-            LocalFileSystem.getInstance().refreshAndFindFileByIoFile(inputFile)
-        }
-    }
-
-    private fun createDirectoryIfMissing(project: Project, yearDay: Answer.YearDay) {
-        val basePath = project.basePath ?: return
-        val rootProject = LocalFileSystem.getInstance().findFileByPath(basePath) ?: return
-
-        WriteAction.compute<VirtualFile?, RuntimeException> {
-            VfsUtil.createDirectoryIfMissing(
-                rootProject,
-                "$INPUT_DIRECTORY/${yearDay.year}"
-            )
-        }
+        // Download and write in the background: actionPerformed runs on the EDT
+        AocTasks.getInstance(project).downloadInput(yearDay, inputFile)
     }
 
     private fun notifyNoSession() {

@@ -2,6 +2,7 @@ package com.github.ojacquemart.adventofcode.plugin.execution
 
 import com.github.ojacquemart.adventofcode.plugin.Answer
 import com.github.ojacquemart.adventofcode.plugin.Aoc
+import com.github.ojacquemart.adventofcode.plugin.AocTasks
 import com.intellij.execution.process.BaseOSProcessHandler
 import com.intellij.execution.process.ProcessEvent
 import com.intellij.execution.process.ProcessHandler
@@ -13,9 +14,8 @@ import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Key
 
 class ProcessResultHandler(
-    private val project: Project? = null,
+    private val project: Project,
     private val mainClass: String? = null,
-    private val submitter: ProcessOutputSubmitter = ProcessOutputSubmitter(),
 ) : ProcessListener {
 
     // Written by the output reader thread, read on termination: StringBuffer is synchronized
@@ -26,7 +26,8 @@ class ProcessResultHandler(
         if (event.processHandler.getUserData(ProcessHandler.TERMINATION_REQUESTED) == true) return
 
         when (val outcome = decide(event.exitCode, stdout.toString(), getYearDay(event))) {
-            is Outcome.Submit -> submitter.submit(outcome.answer)
+            // Network work must not block the process termination thread
+            is Outcome.Submit -> AocTasks.getInstance(project).submit(outcome.answer)
             is Outcome.Skip -> notifySkipped(outcome.reason)
         }
     }
