@@ -44,13 +44,16 @@ class AocVirtualFileSystem : VirtualFileSystem(), TreeModel {
     override fun deleteFile(p0: Any?, p1: VirtualFile) {}
     override fun moveFile(p0: Any?, p1: VirtualFile, p2: VirtualFile) {}
     override fun renameFile(p0: Any?, p1: VirtualFile, p2: String) {}
-    override fun createChildFile(p0: Any?, p1: VirtualFile, p2: String): VirtualFile = TODO("Not yet implemented")
-    override fun createChildDirectory(p0: Any?, p1: VirtualFile, p2: String): VirtualFile = TODO("Not yet implemented")
-    override fun copyFile(p0: Any?, p1: VirtualFile, p2: VirtualFile, p3: String): VirtualFile =
-        TODO("Not yet implemented")
 
+    // Read-only file system: the platform never creates or copies puzzle files
+    override fun createChildFile(p0: Any?, p1: VirtualFile, p2: String): VirtualFile = readOnly()
+    override fun createChildDirectory(p0: Any?, p1: VirtualFile, p2: String): VirtualFile = readOnly()
+    override fun copyFile(p0: Any?, p1: VirtualFile, p2: VirtualFile, p3: String): VirtualFile = readOnly()
 
-    override fun valueForPathChanged(path: TreePath?, newValue: Any?) = TODO("Not yet implemented")
+    private fun readOnly(): Nothing = throw UnsupportedOperationException("The Advent of Code file system is read-only")
+
+    // The tree is not editable, so there is no value to change
+    override fun valueForPathChanged(path: TreePath?, newValue: Any?) {}
     override fun addTreeModelListener(l: TreeModelListener?) {}
     override fun removeTreeModelListener(l: TreeModelListener?) {}
 

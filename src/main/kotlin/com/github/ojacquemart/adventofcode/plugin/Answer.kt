@@ -80,8 +80,6 @@ data class Answer(
         companion object {
             private const val INCORRECT_ANSWER_PATTERN = "That's not the right answer"
             private const val THROTTLED_PATTERN = "You gave an answer too recently"
-
-            val SOLVED = Feedback("Both parts of this puzzle are complete!")
         }
 
         fun getNotificationType() =

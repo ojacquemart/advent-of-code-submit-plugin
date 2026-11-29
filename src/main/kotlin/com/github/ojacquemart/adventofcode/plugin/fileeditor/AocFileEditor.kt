@@ -4,7 +4,6 @@ import com.github.ojacquemart.adventofcode.plugin.Aoc
 import com.github.ojacquemart.adventofcode.plugin.http.CredentialsManager
 import com.github.ojacquemart.adventofcode.plugin.http.AocHttp.SESSION_COOKIE
 import com.github.ojacquemart.adventofcode.plugin.tree.Day
-import com.intellij.ide.util.PropertiesComponent
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.diagnostic.logger
 import com.intellij.openapi.fileEditor.FileEditor
@@ -18,7 +17,6 @@ import com.intellij.ui.jcef.JBCefBrowser
 import org.cef.browser.CefBrowser
 import org.cef.browser.CefFrame
 import org.cef.handler.CefLoadHandlerAdapter
-import org.cef.network.CefRequest.TransitionType
 import org.jetbrains.annotations.Nls
 import java.beans.PropertyChangeListener
 import java.net.HttpURLConnection
@@ -46,12 +44,6 @@ class AocFileEditor(private val file: Day) : UserDataHolderBase(), FileEditor, D
                 if (frame?.isMain == true && httpStatusCode == HttpURLConnection.HTTP_OK && isAocPage(frame.url)) {
                     syncSession()
                 }
-            }
-
-            override fun onLoadStart(cefBrowser: CefBrowser, frame: CefFrame, transitionType: TransitionType) {
-                val properties = PropertiesComponent.getInstance()
-                val zoom = properties.getFloat("zoom", 0.0f)
-                cefBrowser.zoomLevel = zoom.toDouble()
             }
         }, browser.cefBrowser)
     }

@@ -4,6 +4,8 @@
     <name>Advent of Code Submit</name>
     <vendor>Olivier Jacquemart</vendor>
 
+    <resource-bundle>messages.aoc</resource-bundle>
+
     <dependencies>
         <plugin id="com.intellij.java"/>
     </dependencies>
@@ -59,8 +61,7 @@
         <action
             id="AocDownloadInputAction"
             class="com.github.ojacquemart.adventofcode.plugin.input.DownloadInputAction"
-            icon="/icons/aoc.svg"
-            text="Download Input">
+            icon="/icons/aoc.svg">
             <add-to-group
                 group-id="ProjectViewPopupMenu"
                 anchor="last"

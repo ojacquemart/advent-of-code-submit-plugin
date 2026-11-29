@@ -3,7 +3,7 @@ package com.github.ojacquemart.adventofcode.plugin.execution
 import com.github.ojacquemart.adventofcode.plugin.Answer
 import com.intellij.testFramework.fixtures.BasePlatformTestCase
 
-class YearDayTests : BasePlatformTestCase() {
+class YearDayTest : BasePlatformTestCase() {
 
     fun testToString() {
         val yearDay = Answer.YearDay(2024, 1)

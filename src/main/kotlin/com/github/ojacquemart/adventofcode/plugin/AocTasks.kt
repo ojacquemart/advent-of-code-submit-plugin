@@ -34,9 +34,6 @@ class AocTasks(
     companion object {
         private val LOGGER = logger<AocTasks>()
 
-        private const val SUBMIT_TITLE = "AOC Submit"
-        private const val DOWNLOAD_TITLE = "Download Input"
-
         fun getInstance(project: Project): AocTasks = project.service()
 
         /** User-facing explanation of a failed request to Advent of Code. */
@@ -45,24 +42,22 @@ class AocTasks(
                 HttpURLConnection.HTTP_BAD_REQUEST,
                 HttpURLConnection.HTTP_UNAUTHORIZED,
                 HttpURLConnection.HTTP_FORBIDDEN ->
-                    "Advent of Code rejected the request (HTTP ${error.statusCode}). " +
-                        "Your session may have expired: log in again from the AOC tool window."
+                    Messages.message("http.error.session", error.statusCode.toString())
 
-                HttpURLConnection.HTTP_NOT_FOUND ->
-                    "This puzzle is not available on Advent of Code (HTTP 404). It may not be unlocked yet."
+                HttpURLConnection.HTTP_NOT_FOUND -> Messages.message("http.error.not.found")
 
-                else -> "Advent of Code responded with HTTP ${error.statusCode}."
+                else -> Messages.message("http.error.status", error.statusCode.toString())
             }
 
-            is IOException -> "Could not reach Advent of Code: ${error.message ?: error.javaClass.simpleName}"
-            else -> "Unexpected error: ${error.message ?: error.javaClass.simpleName}"
+            is IOException -> Messages.message("http.error.network", error.message ?: error.javaClass.simpleName)
+            else -> Messages.message("http.error.unexpected", error.message ?: error.javaClass.simpleName)
         }
     }
 
     fun submit(answer: Answer) {
         cs.launch {
-            withBackgroundProgress(project, "Submitting answer for ${answer.yearDay}") {
-                reportingFailures("$SUBMIT_TITLE - ${answer.yearDay}") {
+            withBackgroundProgress(project, Messages.message("submit.progress", answer.yearDay.toString())) {
+                reportingFailures(Messages.message("submit.notification.title.day", answer.yearDay.toString())) {
                     ProcessOutputSubmitter(project).submit(answer)
                 }
             }
@@ -71,8 +66,8 @@ class AocTasks(
 
     fun downloadInput(yearDay: Answer.YearDay, inputFile: File) {
         cs.launch {
-            withBackgroundProgress(project, "Downloading input for $yearDay") {
-                reportingFailures("$DOWNLOAD_TITLE - $yearDay") {
+            withBackgroundProgress(project, Messages.message("download.progress", yearDay.toString())) {
+                reportingFailures(Messages.message("download.notification.title.day", yearDay.toString())) {
                     // Download first: a failed request must not leave an error page in the input file
                     val input = AocDownloadInput.download(yearDay)
 

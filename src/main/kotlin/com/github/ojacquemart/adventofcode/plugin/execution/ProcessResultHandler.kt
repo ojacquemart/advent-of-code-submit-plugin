@@ -3,6 +3,8 @@ package com.github.ojacquemart.adventofcode.plugin.execution
 import com.github.ojacquemart.adventofcode.plugin.Answer
 import com.github.ojacquemart.adventofcode.plugin.Aoc
 import com.github.ojacquemart.adventofcode.plugin.AocTasks
+import com.github.ojacquemart.adventofcode.plugin.BUNDLE
+import com.github.ojacquemart.adventofcode.plugin.Messages
 import com.intellij.execution.process.BaseOSProcessHandler
 import com.intellij.execution.process.ProcessEvent
 import com.intellij.execution.process.ProcessHandler
@@ -12,6 +14,7 @@ import com.intellij.notification.NotificationGroupManager
 import com.intellij.notification.NotificationType
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.util.Key
+import org.jetbrains.annotations.PropertyKey
 
 class ProcessResultHandler(
     private val project: Project,
@@ -28,7 +31,7 @@ class ProcessResultHandler(
         when (val outcome = decide(event.exitCode, stdout.toString(), getYearDay(event))) {
             // Network work must not block the process termination thread
             is Outcome.Submit -> AocTasks.getInstance(project).submit(outcome.answer)
-            is Outcome.Skip -> notifySkipped(outcome.reason)
+            is Outcome.Skip -> notifySkipped(outcome)
         }
     }
 
@@ -40,10 +43,16 @@ class ProcessResultHandler(
         mainClass?.let { Answer.YearDay.fromMainClass(it) }
             ?: (event.source as? BaseOSProcessHandler)?.commandLine?.let { Answer.YearDay.fromCommandLine(it) }
 
-    private fun notifySkipped(reason: String) {
+    private fun notifySkipped(skip: Outcome.Skip) {
+        val reason = Messages.message(skip.reasonKey, *skip.params.toTypedArray())
+
         NotificationGroupManager.getInstance()
             .getNotificationGroup(Aoc.ID)
-            .createNotification(NOTIFICATION_TITLE, "Nothing submitted: $reason", NotificationType.WARNING)
+            .createNotification(
+                Messages.message("submit.notification.title"),
+                Messages.message("submit.skipped", reason),
+                NotificationType.WARNING,
+            )
             .notify(project)
     }
 
@@ -57,19 +66,21 @@ class ProcessResultHandler(
 
     sealed interface Outcome {
         data class Submit(val answer: Answer) : Outcome
-        data class Skip(val reason: String) : Outcome
+        /** The reason is a message bundle key, resolved only when notifying. */
+        data class Skip(
+            @PropertyKey(resourceBundle = BUNDLE) val reasonKey: String,
+            val params: List<String> = emptyList(),
+        ) : Outcome
     }
 
     companion object {
-        private const val NOTIFICATION_TITLE = "AOC Submit"
-
         /** Submitting a wrong answer costs a lockout on Advent of Code, so anything doubtful is skipped. */
         fun decide(exitCode: Int, stdout: String, yearDay: Answer.YearDay?): Outcome {
-            if (exitCode != 0) return Outcome.Skip("the program exited with code $exitCode.")
+            if (exitCode != 0) return Outcome.Skip("submit.skipped.exit.code", listOf(exitCode.toString()))
 
-            val answer = extractAnswer(stdout) ?: return Outcome.Skip("the program printed nothing on standard output.")
+            val answer = extractAnswer(stdout) ?: return Outcome.Skip("submit.skipped.no.output")
             if (yearDay?.year == null || yearDay.day == null) {
-                return Outcome.Skip("the year and day could not be detected from the main class name.")
+                return Outcome.Skip("submit.skipped.no.year.day")
             }
 
             return Outcome.Submit(Answer(yearDay = yearDay, answer = answer))

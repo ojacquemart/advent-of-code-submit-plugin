@@ -1,5 +1,6 @@
 package com.github.ojacquemart.adventofcode.plugin.execution
 
+import com.github.ojacquemart.adventofcode.plugin.Messages
 import com.intellij.execution.RunConfigurationExtension
 import com.intellij.execution.configurations.JavaParameters
 import com.intellij.execution.configurations.RunConfigurationBase
@@ -15,7 +16,7 @@ class AocJavaRunConfigurationExtension : RunConfigurationExtension() {
         private val MAIN_CLASS = Key.create<String>("aoc.mainClass")
     }
 
-    override fun getEditorTitle(): String = "AOC Runner"
+    override fun getEditorTitle(): String = Messages.message("run.extension.title")
 
     override fun getSerializationId(): String = SERIALIZATION
 

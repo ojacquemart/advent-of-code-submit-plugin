@@ -5,11 +5,9 @@ import org.jetbrains.annotations.NonNls
 import org.jetbrains.annotations.PropertyKey
 
 @NonNls
-private const val BUNDLE = "messages.aoc"
+const val BUNDLE = "messages.aoc"
 
-// TODO: is it needed?
-
-object Messages : DynamicBundle(BUNDLE) {
+object Messages : DynamicBundle(Messages::class.java, BUNDLE) {
 
     @JvmStatic
     fun message(@PropertyKey(resourceBundle = BUNDLE) key: String, vararg params: Any) =

@@ -1,6 +1,7 @@
 package com.github.ojacquemart.adventofcode.plugin.execution
 
 import com.github.ojacquemart.adventofcode.plugin.Aoc
+import com.github.ojacquemart.adventofcode.plugin.Messages
 import com.intellij.execution.Executor
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.wm.ToolWindowId
@@ -10,15 +11,12 @@ class AocExecutor : Executor() {
 
     companion object {
         const val ID = Aoc.ID
-        const val NAME = "Submit to AOC"
-        const val DESCRIPTION = "Submit your solution to ${Aoc.NAME}"
         const val ACTION_ID = "AocExecutor"
     }
 
-    // TODO: use message bundle?
     override fun getStartActionText(): String = actionName
 
-    override fun getStartActionText(configurationName: String): String = "Submit $configurationName to AOC"
+    override fun getStartActionText(configurationName: String): String = Messages.message("executor.start.action.text", configurationName)
 
     override fun getToolWindowId(): String = ToolWindowId.RUN
 
@@ -32,9 +30,9 @@ class AocExecutor : Executor() {
 
     override fun isApplicable(project: Project): Boolean = true
 
-    override fun getDescription(): String = DESCRIPTION
+    override fun getDescription(): String = Messages.message("executor.description")
 
-    override fun getActionName(): String = NAME
+    override fun getActionName(): String = Messages.message("executor.name")
 
     override fun getId(): String = ID
 

@@ -3,6 +3,7 @@ package com.github.ojacquemart.adventofcode.plugin.input
 import com.github.ojacquemart.adventofcode.plugin.Answer
 import com.github.ojacquemart.adventofcode.plugin.Aoc
 import com.github.ojacquemart.adventofcode.plugin.AocTasks
+import com.github.ojacquemart.adventofcode.plugin.Messages
 import com.github.ojacquemart.adventofcode.plugin.http.CredentialsManager
 import com.intellij.notification.NotificationGroupManager
 import com.intellij.notification.NotificationType
@@ -17,8 +18,6 @@ class DownloadInputAction : AnAction() {
 
     companion object {
         private const val INPUT_DIRECTORY = ".aoc"
-
-        private const val NOTIFICATION_TITLE = "Download Input"
 
         private val SUPPORTED_FILE_TYPES = setOf(
             "kt",
@@ -67,8 +66,8 @@ class DownloadInputAction : AnAction() {
         NotificationGroupManager.getInstance()
             .getNotificationGroup(Aoc.ID)
             .createNotification(
-                NOTIFICATION_TITLE,
-                "You are not logged in. Please log in to the Advent of Code website using the AOC view.",
+                Messages.message("download.notification.title"),
+                Messages.message("download.not.logged.in"),
                 NotificationType.INFORMATION
             )
             .notify(null)
@@ -78,8 +77,8 @@ class DownloadInputAction : AnAction() {
         NotificationGroupManager.getInstance()
             .getNotificationGroup(Aoc.ID)
             .createNotification(
-                "$NOTIFICATION_TITLE - $yearDay",
-                "The input was already downloaded!",
+                Messages.message("download.notification.title.day", yearDay.toString()),
+                Messages.message("download.already.downloaded"),
                 NotificationType.INFORMATION
             )
             .notify(null)

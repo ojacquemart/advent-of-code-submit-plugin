@@ -6,6 +6,7 @@ import com.github.ojacquemart.adventofcode.plugin.tree.Day
 import com.intellij.ide.BrowserUtil
 import com.intellij.openapi.diagnostic.thisLogger
 import com.intellij.openapi.fileEditor.FileEditorManager
+import com.intellij.openapi.fileEditor.OpenFileDescriptor
 import com.intellij.openapi.project.Project
 import com.intellij.ui.components.JBScrollPane
 import com.intellij.ui.jcef.JBCefApp
@@ -40,7 +41,7 @@ class AocViewCreator(
         thisLogger().debug("Selected day ${day.day} of year ${day.year}")
 
         if (JBCefApp.isSupported()) {
-            FileEditorManager.getInstance(project).openFile(day, true)
+            FileEditorManager.getInstance(project).openFileEditor(OpenFileDescriptor(project, day), true)
         } else {
             // No embedded browser on this IDE runtime: show the puzzle in the system browser
             BrowserUtil.browse(day.puzzleUrl)
