@@ -9,10 +9,17 @@ object CalendarDataProvider {
     data class YearHolder(val year: Int, val days: List<DayHolder>)
     data class DayHolder(val day: Int, val inFuture: Boolean)
 
+    /**
+     * The year of the latest event that has started: puzzles unlock in December, New York time,
+     * so until then the current event is the previous year's.
+     */
+    fun adventYear(today: LocalDate = LocalDate.now(Aoc.NY_TIMEZONE_ID)): Int =
+        if (today.month == Month.DECEMBER) today.year else today.year - 1
+
     fun getYears(): List<YearHolder> {
         val now = LocalDate.now(Aoc.NY_TIMEZONE_ID)
         val isDecember = now.month == Month.DECEMBER
-        val adventYear = if (isDecember) now.year else now.year - 1
+        val adventYear = adventYear(now)
         val currentDay = now.dayOfMonth
 
         val isDayInFuture = { year: Int, day: Int ->

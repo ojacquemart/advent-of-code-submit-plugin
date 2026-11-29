@@ -10,6 +10,8 @@ import io.ktor.http.*
 import io.ktor.util.*
 import kotlinx.coroutines.runBlocking
 import org.jsoup.Jsoup
+import java.net.URLEncoder
+import java.nio.charset.StandardCharsets
 
 object AocSubmitAnswer {
 
@@ -26,11 +28,17 @@ object AocSubmitAnswer {
                 headers {
                     append("Content-Type", ContentType.Application.FormUrlEncoded)
                 }
-                setBody("level=${answer.level}&answer=${answer.answer}")
+                setBody(formBody(answer.level, answer.answer))
             }.bodyAsText()
 
         createFeedback(body)
     }
+
+    /** Answers may contain characters such as `&`, `+` or spaces, which must be encoded in a form body. */
+    internal fun formBody(level: String?, answer: String): String =
+        "level=${encode(level.orEmpty())}&answer=${encode(answer)}"
+
+    private fun encode(value: String): String = URLEncoder.encode(value, StandardCharsets.UTF_8)
 
     private fun createFeedback(body: String): Answer.Feedback {
         val message = Jsoup.parse(body)
