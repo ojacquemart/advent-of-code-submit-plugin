@@ -64,26 +64,36 @@ class AocTasks(
         }
     }
 
-    fun downloadInput(yearDay: Answer.YearDay, inputFile: File) {
+    /**
+     * Downloads the inputs one after another, to keep the load on adventofcode.com low.
+     * Stops at the first failure: an expired session would otherwise report the same error for every day.
+     */
+    fun downloadInputs(inputs: List<Pair<Answer.YearDay, File>>) {
         cs.launch {
-            withBackgroundProgress(project, Messages.message("download.progress", yearDay.toString())) {
-                reportingFailures(Messages.message("download.notification.title.day", yearDay.toString())) {
-                    // Download first: a failed request must not leave an error page in the input file
-                    val input = AocDownloadInput.download(yearDay)
+            for ((yearDay, inputFile) in inputs) {
+                val downloaded = withBackgroundProgress(project, Messages.message("download.progress", yearDay.toString())) {
+                    reportingFailures(Messages.message("download.notification.title.day", yearDay.toString())) {
+                        // Download first: a failed request must not leave an error page in the input file
+                        val input = AocDownloadInput.download(yearDay)
 
-                    inputFile.parentFile.mkdirs()
-                    inputFile.writeText(input)
+                        inputFile.parentFile.mkdirs()
+                        inputFile.writeText(input)
 
-                    // Make the new file visible to the IDE without a manual refresh
-                    LocalFileSystem.getInstance().refreshAndFindFileByIoFile(inputFile)
+                        // Make the new file visible to the IDE without a manual refresh
+                        LocalFileSystem.getInstance().refreshAndFindFileByIoFile(inputFile)
+                    }
                 }
+                if (!downloaded) break
             }
         }
     }
 
-    private suspend fun reportingFailures(title: String, block: () -> Unit) {
+    /** Returns whether [block] succeeded; a failure is reported as a notification. */
+    private suspend fun reportingFailures(title: String, block: () -> Unit): Boolean =
         try {
             withContext(Dispatchers.IO) { block() }
+
+            true
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
@@ -93,7 +103,8 @@ class AocTasks(
                 .getNotificationGroup(Aoc.ID)
                 .createNotification(title, describeFailure(e), NotificationType.ERROR)
                 .notify(project)
+
+            false
         }
-    }
 
 }

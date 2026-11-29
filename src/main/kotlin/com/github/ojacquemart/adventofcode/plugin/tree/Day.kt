@@ -1,5 +1,6 @@
 package com.github.ojacquemart.adventofcode.plugin.tree
 
+import com.github.ojacquemart.adventofcode.plugin.Answer
 import com.github.ojacquemart.adventofcode.plugin.Aoc
 import com.github.ojacquemart.adventofcode.plugin.calendar.CalendarDataProvider
 import com.github.ojacquemart.adventofcode.plugin.fileeditor.AocFileType
@@ -22,6 +23,10 @@ class Day(
     val day = dayHolder.day
 
     fun canBeSelected(): Boolean = !isInFuture
+
+    /** The year node is named after its year. */
+    val yearDay: Answer.YearDay
+        get() = Answer.YearDay(year.name.toInt(), day)
 
     /** The puzzle page on adventofcode.com. */
     val puzzleUrl: String

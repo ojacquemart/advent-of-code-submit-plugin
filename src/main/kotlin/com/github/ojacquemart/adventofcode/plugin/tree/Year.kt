@@ -25,6 +25,9 @@ class Year(
         files = days.filter { it.canBeSelected() }
     }
 
+    /** Days whose puzzle (and input) is already available. */
+    fun unlockedDays(): List<Day> = days.filter { it.canBeSelected() }
+
     override fun getName(): String = year.toString()
 
     override fun getFileSystem(): VirtualFileSystem = parent.root

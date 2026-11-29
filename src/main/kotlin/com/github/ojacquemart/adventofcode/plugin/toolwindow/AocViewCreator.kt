@@ -1,13 +1,22 @@
 package com.github.ojacquemart.adventofcode.plugin.toolwindow
 
+import com.github.ojacquemart.adventofcode.plugin.Aoc
+import com.github.ojacquemart.adventofcode.plugin.Messages
+import com.github.ojacquemart.adventofcode.plugin.input.InputDownloader
 import com.github.ojacquemart.adventofcode.plugin.tree.AocTreeCellRenderer
 import com.github.ojacquemart.adventofcode.plugin.tree.AocVirtualFileSystem
 import com.github.ojacquemart.adventofcode.plugin.tree.Day
+import com.github.ojacquemart.adventofcode.plugin.tree.Year
 import com.intellij.ide.BrowserUtil
+import com.intellij.openapi.actionSystem.ActionUpdateThread
+import com.intellij.openapi.actionSystem.AnActionEvent
+import com.intellij.openapi.actionSystem.DefaultActionGroup
 import com.intellij.openapi.diagnostic.thisLogger
 import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.fileEditor.OpenFileDescriptor
+import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.project.Project
+import com.intellij.ui.PopupHandler
 import com.intellij.ui.components.JBScrollPane
 import com.intellij.ui.jcef.JBCefApp
 import com.intellij.ui.treeStructure.Tree
@@ -16,20 +25,35 @@ import java.awt.event.MouseAdapter
 import java.awt.event.MouseEvent
 import javax.swing.JComponent
 import javax.swing.JPanel
+import javax.swing.SwingUtilities
 
 class AocViewCreator(
     private val project: Project,
 ) {
+
+    companion object {
+        private const val POPUP_PLACE = "AocTreePopup"
+    }
 
     fun create(): JComponent {
         val tree = Tree(AocVirtualFileSystem())
         tree.isRootVisible = false
         tree.cellRenderer = AocTreeCellRenderer()
         tree.addMouseListener(object : MouseAdapter() {
+            override fun mousePressed(mouseEvent: MouseEvent) {
+                // Right-click acts on the day under the cursor, as in the project view
+                if (SwingUtilities.isRightMouseButton(mouseEvent)) {
+                    tree.getPathForLocation(mouseEvent.x, mouseEvent.y)?.let { tree.selectionPath = it }
+                }
+            }
+
             override fun mouseClicked(mouseEvent: MouseEvent) {
-                tree.selectedDay?.let(::openDay)
+                if (SwingUtilities.isLeftMouseButton(mouseEvent)) {
+                    tree.selectedDay?.let(::openDay)
+                }
             }
         })
+        PopupHandler.installPopupMenu(tree, DefaultActionGroup(DownloadInputFromTreeAction(tree)), POPUP_PLACE)
 
         val panel = JPanel(BorderLayout())
         panel.add(JBScrollPane(tree), BorderLayout.CENTER)
@@ -48,9 +72,39 @@ class AocViewCreator(
         }
     }
 
+    /**
+     * Tree context menu: "Download Input" on an unlocked day,
+     * "Download All Inputs" on a year (every unlocked day not downloaded yet).
+     */
+    private inner class DownloadInputFromTreeAction(private val tree: Tree) :
+        DumbAwareAction(Messages.message("action.AocDownloadInputAction.text"), null, Aoc.ICON) {
+
+        // Reads the Swing tree selection
+        override fun getActionUpdateThread(): ActionUpdateThread = ActionUpdateThread.EDT
+
+        override fun update(event: AnActionEvent) {
+            val year = tree.selectedYear
+
+            event.presentation.text = Messages.message(
+                if (year != null) "tree.download.all.inputs" else "action.AocDownloadInputAction.text"
+            )
+            event.presentation.isEnabled = tree.selectedDay != null || year?.unlockedDays()?.isNotEmpty() == true
+        }
+
+        override fun actionPerformed(event: AnActionEvent) {
+            tree.selectedDay?.let { return InputDownloader.download(project, it.yearDay) }
+            tree.selectedYear?.let { year ->
+                InputDownloader.downloadAll(project, year.name, year.unlockedDays().map { it.yearDay })
+            }
+        }
+    }
+
     val Tree.selectedDay: Day?
         get() =
             (this.selectionPath?.lastPathComponent as? Day)
                 ?.takeIf { day -> day.canBeSelected() }
+
+    val Tree.selectedYear: Year?
+        get() = this.selectionPath?.lastPathComponent as? Year
 
 }
