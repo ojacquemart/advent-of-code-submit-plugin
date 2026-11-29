@@ -1,0 +1,111 @@
+# Detects new stable IntelliJ IDEA releases and verifies the plugin against them.
+#
+# The plugin has no until-build, so a new IDE can break it without any install-time warning.
+# Every day this workflow reads the latest stable IDEA build from JetBrains; only when that build
+# has not been verified yet does it run `verifyPlugin`. A failure opens (or updates) a GitHub issue
+# labelled `ide-compat`, which is closed automatically by the next successful verification.
+
+name: IDE Compatibility
+on:
+    schedule:
+        - cron: "0 6 * * *"
+    workflow_dispatch:
+
+permissions:
+    contents: read
+    issues: write
+
+concurrency:
+    group: ide-compat
+    cancel-in-progress: false
+
+jobs:
+
+    verify:
+        name: Verify against latest stable IDE
+        runs-on: ubuntu-latest
+        steps:
+
+            # Latest stable IntelliJ IDEA build published by JetBrains
+            - name: Detect latest stable IDE build
+              id: ide
+              run: |
+                  build=$(curl -fsSL "https://data.services.jetbrains.com/products/releases?code=IIU&latest=true&type=release" | jq -r '.IIU[0].build')
+                  version=$(curl -fsSL "https://data.services.jetbrains.com/products/releases?code=IIU&latest=true&type=release" | jq -r '.IIU[0].version')
+                  if [ -z "$build" ] || [ "$build" = "null" ]; then
+                      echo "Could not read the latest IDE build" >&2
+                      exit 1
+                  fi
+                  echo "build=$build" >> "$GITHUB_OUTPUT"
+                  echo "version=$version" >> "$GITHUB_OUTPUT"
+
+            # A cache entry per verified build tells us this build was already checked
+            - name: Look up previous verification
+              id: seen
+              uses: actions/cache/restore@v4
+              with:
+                  path: .ide-verified
+                  key: ide-verified-${{ steps.ide.outputs.build }}
+                  lookup-only: true
+
+            - name: Fetch Sources
+              if: steps.seen.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch'
+              uses: actions/checkout@v6
+
+            - name: Setup Java
+              if: steps.seen.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch'
+              uses: actions/setup-java@v5
+              with:
+                  distribution: zulu
+                  java-version: 21
+
+            - name: Setup Gradle
+              if: steps.seen.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch'
+              uses: gradle/actions/setup-gradle@v5
+
+            # `recommended()` in build.gradle.kts resolves the newest stable IDEs, including the one detected above
+            - name: Verify plugin
+              id: verify
+              if: steps.seen.outputs.cache-hit != 'true' || github.event_name == 'workflow_dispatch'
+              run: ./gradlew verifyPlugin
+
+            - name: Remember verified build
+              if: steps.verify.outcome == 'success'
+              run: mkdir -p .ide-verified && echo "${{ steps.ide.outputs.build }}" > .ide-verified/build
+
+            - name: Save verification marker
+              if: steps.verify.outcome == 'success' && steps.seen.outputs.cache-hit != 'true'
+              uses: actions/cache/save@v4
+              with:
+                  path: .ide-verified
+                  key: ide-verified-${{ steps.ide.outputs.build }}
+
+            # Open a single issue per failing build, or add a comment if it is already open
+            - name: Report failure
+              if: failure() && steps.verify.outcome == 'failure'
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  GH_REPO: ${{ github.repository }}
+                  RUN_URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+                  IDE: ${{ steps.ide.outputs.version }} (${{ steps.ide.outputs.build }})
+              run: |
+                  gh label create ide-compat --color D93F0B --description "Plugin verification against a new IDE failed" --force
+                  existing=$(gh issue list --label ide-compat --state open --json number --jq '.[0].number // empty')
+                  body="Plugin verification failed against IntelliJ IDEA $IDE.\n\nRun: $RUN_URL"
+                  if [ -n "$existing" ]; then
+                      gh issue comment "$existing" --body "$(printf "$body")"
+                  else
+                      gh issue create --label ide-compat --title "Plugin incompatible with IntelliJ IDEA $IDE" --body "$(printf "$body")"
+                  fi
+
+            # A later passing verification closes the open issue
+            - name: Close resolved issue
+              if: steps.verify.outcome == 'success'
+              env:
+                  GH_TOKEN: ${{ github.token }}
+                  GH_REPO: ${{ github.repository }}
+                  IDE: ${{ steps.ide.outputs.version }} (${{ steps.ide.outputs.build }})
+              run: |
+                  for n in $(gh issue list --label ide-compat --state open --json number --jq '.[].number'); do
+                      gh issue close "$n" --comment "Verification passes again against IntelliJ IDEA $IDE."
+                  done
