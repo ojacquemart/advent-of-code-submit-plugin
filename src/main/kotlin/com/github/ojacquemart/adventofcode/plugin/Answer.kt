@@ -80,7 +80,12 @@ data class Answer(
         companion object {
             private const val INCORRECT_ANSWER_PATTERN = "That's not the right answer"
             private const val THROTTLED_PATTERN = "You gave an answer too recently"
+            private const val CORRECT_ANSWER_PATTERN = "That's the right answer"
         }
+
+        /** Whether Advent of Code accepted the answer, i.e. a star was earned. */
+        val isCorrect: Boolean
+            get() = message.contains(CORRECT_ANSWER_PATTERN)
 
         fun getNotificationType() =
             if (message.contains(INCORRECT_ANSWER_PATTERN)) NotificationType.ERROR

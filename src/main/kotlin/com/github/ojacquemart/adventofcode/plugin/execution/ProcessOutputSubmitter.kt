@@ -5,6 +5,7 @@ import com.github.ojacquemart.adventofcode.plugin.Aoc
 import com.github.ojacquemart.adventofcode.plugin.Messages
 import com.github.ojacquemart.adventofcode.plugin.http.AocGetLevel
 import com.github.ojacquemart.adventofcode.plugin.http.AocSubmitAnswer
+import com.github.ojacquemart.adventofcode.plugin.stars.StarsService
 import com.intellij.notification.NotificationGroupManager
 import com.intellij.openapi.project.Project
 
@@ -20,6 +21,9 @@ class ProcessOutputSubmitter(private val project: Project) {
 
     private fun doSubmit(answer: Answer) {
         val feedback = AocSubmitAnswer.submit(answer)
+        if (feedback.isCorrect) {
+            StarsService.instance.recordAcceptedAnswer(answer.yearDay, answer.level)
+        }
 
         notify(answer.yearDay, feedback)
     }
