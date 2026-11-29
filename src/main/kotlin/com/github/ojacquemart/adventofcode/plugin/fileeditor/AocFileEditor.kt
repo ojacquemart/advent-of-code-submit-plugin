@@ -4,32 +4,34 @@ import com.github.ojacquemart.adventofcode.plugin.Aoc
 import com.github.ojacquemart.adventofcode.plugin.http.CredentialsManager
 import com.github.ojacquemart.adventofcode.plugin.http.AocHttp.SESSION_COOKIE
 import com.github.ojacquemart.adventofcode.plugin.tree.Day
-import com.intellij.credentialStore.Credentials
 import com.intellij.ide.util.PropertiesComponent
+import com.intellij.openapi.application.ApplicationManager
+import com.intellij.openapi.diagnostic.logger
 import com.intellij.openapi.fileEditor.FileEditor
 import com.intellij.openapi.fileEditor.FileEditorLocation
 import com.intellij.openapi.fileEditor.FileEditorState
 import com.intellij.openapi.project.DumbAware
-import com.intellij.openapi.util.Key
+import com.intellij.openapi.util.Disposer
+import com.intellij.openapi.util.UserDataHolderBase
 import com.intellij.openapi.vfs.VirtualFile
 import com.intellij.ui.jcef.JBCefBrowser
 import org.cef.browser.CefBrowser
 import org.cef.browser.CefFrame
-import org.cef.callback.CefCookieVisitor
 import org.cef.handler.CefLoadHandlerAdapter
-import org.cef.misc.BoolRef
-import org.cef.network.CefCookie
-import org.cef.network.CefCookieManager
 import org.cef.network.CefRequest.TransitionType
 import org.jetbrains.annotations.Nls
 import java.beans.PropertyChangeListener
 import java.net.HttpURLConnection
+import java.net.URI
+import java.util.concurrent.TimeUnit
 import javax.swing.JComponent
 
-class AocFileEditor(private val file: Day) : FileEditor, CefCookieVisitor, DumbAware {
+class AocFileEditor(private val file: Day) : UserDataHolderBase(), FileEditor, DumbAware {
 
     companion object {
-        const val USERNAME = "aoc-username"
+        private val LOGGER = logger<AocFileEditor>()
+
+        private const val COOKIES_TIMEOUT_SECONDS = 5L
     }
 
     private val component: AocFileEditorComponent = AocFileEditorComponent(file)
@@ -40,8 +42,9 @@ class AocFileEditor(private val file: Day) : FileEditor, CefCookieVisitor, DumbA
             override fun onLoadEnd(browser: CefBrowser?, frame: CefFrame?, httpStatusCode: Int) {
                 super.onLoadEnd(browser, frame, httpStatusCode)
 
-                if (httpStatusCode == HttpURLConnection.HTTP_OK) {
-                    visitCookies()
+                // Sub-frames, failed loads and third-party login pages say nothing about the AoC session
+                if (frame?.isMain == true && httpStatusCode == HttpURLConnection.HTTP_OK && isAocPage(frame.url)) {
+                    syncSession()
                 }
             }
 
@@ -53,26 +56,24 @@ class AocFileEditor(private val file: Day) : FileEditor, CefCookieVisitor, DumbA
         }, browser.cefBrowser)
     }
 
-    private fun visitCookies() {
-        CredentialsManager.instance.clear()
+    private fun isAocPage(url: String?): Boolean =
+        runCatching { URI(url.orEmpty()).host == Aoc.DOMAIN }.getOrDefault(false)
 
-        getCookieManager().visitUrlCookies(Aoc.URL, true, this)
-    }
+    /** Mirrors the browser session cookie into the password safe; a missing cookie means the user logged out. */
+    private fun syncSession() {
+        val cookies = component.browser.jbCefCookieManager.getCookies(Aoc.URL, true)
 
-    override fun visit(cookie: CefCookie, count: Int, total: Int, delete: BoolRef) =
-        when (cookie.name) {
-            SESSION_COOKIE -> {
-                val credentials = Credentials(USERNAME, cookie.value)
-                CredentialsManager.instance.update(credentials)
+        // The future is blocking: wait for it on a pooled thread, never on the CEF callback thread
+        ApplicationManager.getApplication().executeOnPooledThread {
+            runCatching { cookies.get(COOKIES_TIMEOUT_SECONDS, TimeUnit.SECONDS) }
+                .onSuccess { list ->
+                    val session = list.firstOrNull { it.name == SESSION_COOKIE }?.value
 
-                false
-            }
-
-            else -> true
+                    CredentialsManager.instance.syncSession(session)
+                }
+                .onFailure { LOGGER.warn("Could not read the Advent of Code session cookie", it) }
         }
-
-    private fun getCookieManager(): CefCookieManager =
-        CefCookieManager.getGlobalManager()
+    }
 
     override fun getComponent(): JComponent = component
 
@@ -95,12 +96,10 @@ class AocFileEditor(private val file: Day) : FileEditor, CefCookieVisitor, DumbA
 
     override fun getCurrentLocation(): FileEditorLocation? = null
 
+    /** Releases the native Chromium instance when the editor tab is closed. */
     override fun dispose() {
+        Disposer.dispose(component.browser)
     }
-
-    override fun <T> getUserData(key: Key<T>): T? = null
-
-    override fun <T> putUserData(key: Key<T>, value: T?) {}
 
     override fun getFile(): VirtualFile = file
 

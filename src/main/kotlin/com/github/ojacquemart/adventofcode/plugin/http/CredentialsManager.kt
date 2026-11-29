@@ -25,6 +25,9 @@ class CredentialsManager(
     companion object {
         private val LOGGER = logger<CredentialsManager>()
 
+        /** Stored alongside the session cookie; the value is kept as-is for existing saved logins. */
+        private const val USERNAME = "aoc-username"
+
         @JvmStatic
         val instance: CredentialsManager
             get() = service()
@@ -39,6 +42,10 @@ class CredentialsManager(
     var isLoggedIn: Boolean = false
         private set
 
+    /** Last session value written to or read from the store, to skip redundant password safe writes. */
+    @Volatile
+    private var knownSession: String? = null
+
     /** Loads the login state once per IDE session; later calls (one per opened project) do nothing. */
     fun init() {
         if (!initialized.compareAndSet(false, true)) return
@@ -46,18 +53,30 @@ class CredentialsManager(
         cs.launch(storeDispatcher) {
             LOGGER.debug("Init credentials")
 
-            isLoggedIn = getCredentials()?.password != null
+            knownSession = getCredentials()?.getPasswordAsString()
+            isLoggedIn = knownSession != null
         }
     }
 
-    fun update(credentials: Credentials) {
+    /**
+     * Mirrors the session cookie seen in the puzzle browser: a new value is stored, a missing one means logged out.
+     * Called on every puzzle page load, so unchanged values are ignored.
+     */
+    fun syncSession(session: String?) {
+        if (session == knownSession) return
+
+        knownSession = session
+        if (session == null) clear() else update(Credentials(USERNAME, session))
+    }
+
+    private fun update(credentials: Credentials) {
         LOGGER.debug("Update credentials")
 
         isLoggedIn = credentials.password != null
         cs.launch(storeDispatcher) { PasswordSafe.instance.set(Aoc.CREDENTIAL_ATTRS, credentials) }
     }
 
-    fun clear() {
+    private fun clear() {
         LOGGER.debug("Clear credentials")
 
         isLoggedIn = false

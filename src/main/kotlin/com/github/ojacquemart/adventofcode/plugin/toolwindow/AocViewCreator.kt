@@ -3,10 +3,12 @@ package com.github.ojacquemart.adventofcode.plugin.toolwindow
 import com.github.ojacquemart.adventofcode.plugin.tree.AocTreeCellRenderer
 import com.github.ojacquemart.adventofcode.plugin.tree.AocVirtualFileSystem
 import com.github.ojacquemart.adventofcode.plugin.tree.Day
+import com.intellij.ide.BrowserUtil
 import com.intellij.openapi.diagnostic.thisLogger
 import com.intellij.openapi.fileEditor.FileEditorManager
 import com.intellij.openapi.project.Project
 import com.intellij.ui.components.JBScrollPane
+import com.intellij.ui.jcef.JBCefApp
 import com.intellij.ui.treeStructure.Tree
 import java.awt.BorderLayout
 import java.awt.event.MouseAdapter
@@ -37,7 +39,12 @@ class AocViewCreator(
     private fun openDay(day: Day) {
         thisLogger().debug("Selected day ${day.day} of year ${day.year}")
 
-        FileEditorManager.getInstance(project).openFile(day, true)
+        if (JBCefApp.isSupported()) {
+            FileEditorManager.getInstance(project).openFile(day, true)
+        } else {
+            // No embedded browser on this IDE runtime: show the puzzle in the system browser
+            BrowserUtil.browse(day.puzzleUrl)
+        }
     }
 
     val Tree.selectedDay: Day?
