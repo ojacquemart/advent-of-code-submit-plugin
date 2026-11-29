@@ -1,6 +1,25 @@
 <!-- Keep a Changelog guide -> https://keepachangelog.com -->
 
 # advent-of-code-submit-plugin Changelog
+## [1.1.0]
+### Added
+- Show your stars in the AOC tool window: totals per year and stars per day, loaded with the Refresh Stars button (at most once every 15 minutes per page) and updated when an answer is accepted
+- Download a puzzle input by right-clicking its day in the AOC tool window, or all available inputs of a year by right-clicking the year
+
+### Changed
+- Compatible with IntelliJ IDEA 2025.3 and later, including 2026.3. Requires IDE build 253+ (2025.3); older IDEs stay on 1.0.8
+- Open upper bound for supported IDE versions; new IDE releases are now verified automatically
+
+### Fixed
+- Never submit the output of a previous run, a failed run or a run that printed nothing
+- Detect the year and day from the run configuration main class, including deeper packages and Kotlin `Kt` classes
+- Solutions without a year in their path or package target the current event, never one that has not started yet
+- Answers containing spaces or special characters are submitted correctly
+- The IDE no longer freezes while downloading an input; network errors and expired sessions are reported clearly
+- An error page is never saved as a puzzle input
+- Closed puzzle tabs release their embedded browser; puzzles open in the system browser when the embedded one is unavailable
+- The login state no longer flickers while browsing puzzles
+
 ## [1.0.8]
 ### Added
 - Support 12 days of puzzles
