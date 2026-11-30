@@ -6,9 +6,9 @@
 
     <resource-bundle>messages.aoc</resource-bundle>
 
-    <dependencies>
-        <plugin id="com.intellij.java"/>
-    </dependencies>
+    <!-- Classic <depends>, not <dependencies>: since 2026.1 the Java plugin is split into content modules,
+         and only <depends> gives access to all of them (RunConfigurationExtension, DefaultJavaProgramRunner...) -->
+    <depends>com.intellij.java</depends>
 
     <extensions defaultExtensionNs="com.intellij">
         <!-- Startup activity -->

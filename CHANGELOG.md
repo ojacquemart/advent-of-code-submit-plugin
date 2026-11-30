@@ -1,6 +1,10 @@
 <!-- Keep a Changelog guide -> https://keepachangelog.com -->
 
 # advent-of-code-submit-plugin Changelog
+## [1.1.1]
+### Fixed
+- "Submit to AOC" failing to load in IntelliJ IDEA 2026.1 and later (NoClassDefFoundError: RunConfigurationExtension)
+
 ## [1.1.0]
 ### Added
 - Show your stars in the AOC tool window: totals per year and stars per day, loaded with the Refresh Stars button (at most once every 15 minutes per page) and updated when an answer is accepted
