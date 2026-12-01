@@ -7,7 +7,6 @@ import com.intellij.openapi.fileEditor.FileEditorProvider
 import com.intellij.openapi.project.DumbAware
 import com.intellij.openapi.project.Project
 import com.intellij.openapi.vfs.VirtualFile
-import com.intellij.ui.jcef.JBCefApp
 import org.jetbrains.annotations.NonNls
 
 class AocFileEditorProvider : FileEditorProvider, DumbAware {
@@ -17,7 +16,7 @@ class AocFileEditorProvider : FileEditorProvider, DumbAware {
     }
 
     /** The embedded browser needs JCEF; without it, puzzles open in the external browser instead. */
-    override fun accept(project: Project, file: VirtualFile): Boolean = file is Day && JBCefApp.isSupported()
+    override fun accept(project: Project, file: VirtualFile): Boolean = file is Day && Jcef.isSupported
 
     override fun createEditor(project: Project, file: VirtualFile): FileEditor = AocFileEditor(file as Day)
 

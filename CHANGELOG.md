@@ -1,6 +1,10 @@
 <!-- Keep a Changelog guide -> https://keepachangelog.com -->
 
 # advent-of-code-submit-plugin Changelog
+## [1.1.2]
+### Fixed
+- Opening a day from the AOC tool window failing in IntelliJ IDEA 2026.3 and later (NoClassDefFoundError: JBCefApp)
+
 ## [1.1.1]
 ### Fixed
 - "Submit to AOC" failing to load in IntelliJ IDEA 2026.1 and later (NoClassDefFoundError: RunConfigurationExtension)

@@ -9,6 +9,9 @@
     <!-- Classic <depends>, not <dependencies>: since 2026.1 the Java plugin is split into content modules,
          and only <depends> gives access to all of them (RunConfigurationExtension, DefaultJavaProgramRunner...) -->
     <depends>com.intellij.java</depends>
+    <!-- Since 2026.3 JCEF (JBCefApp, JBCefBrowser) is the separate "Web Browser (JCEF)" plugin.
+         Optional, because before 2026.3 that plugin does not exist and JCEF is part of the platform. -->
+    <depends optional="true" config-file="aoc-jcef.xml">com.intellij.modules.jcef</depends>
 
     <extensions defaultExtensionNs="com.intellij">
         <!-- Startup activity -->

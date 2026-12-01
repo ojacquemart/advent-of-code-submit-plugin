@@ -2,6 +2,7 @@ package com.github.ojacquemart.adventofcode.plugin.toolwindow
 
 import com.github.ojacquemart.adventofcode.plugin.Aoc
 import com.github.ojacquemart.adventofcode.plugin.Messages
+import com.github.ojacquemart.adventofcode.plugin.fileeditor.Jcef
 import com.github.ojacquemart.adventofcode.plugin.input.InputDownloader
 import com.github.ojacquemart.adventofcode.plugin.stars.StarsService
 import com.github.ojacquemart.adventofcode.plugin.tree.AocTreeCellRenderer
@@ -22,7 +23,6 @@ import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.project.Project
 import com.intellij.ui.PopupHandler
 import com.intellij.ui.components.JBScrollPane
-import com.intellij.ui.jcef.JBCefApp
 import com.intellij.ui.treeStructure.Tree
 import java.awt.BorderLayout
 import java.awt.event.MouseAdapter
@@ -79,7 +79,7 @@ class AocViewCreator(
     private fun openDay(day: Day) {
         thisLogger().debug("Selected day ${day.day} of year ${day.year}")
 
-        if (JBCefApp.isSupported()) {
+        if (Jcef.isSupported) {
             FileEditorManager.getInstance(project).openFileEditor(OpenFileDescriptor(project, day), true)
         } else {
             // No embedded browser on this IDE runtime: show the puzzle in the system browser
