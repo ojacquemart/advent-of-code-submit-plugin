@@ -4,6 +4,7 @@
 ## [1.1.2]
 ### Fixed
 - Opening a day from the AOC tool window failing in IntelliJ IDEA 2026.3 and later (NoClassDefFoundError: JBCefApp)
+- Deprecated platform API usages reported by the plugin verifier (ToolWindowFactory, FileEditorManager.openFileEditor)
 
 ## [1.1.1]
 ### Fixed

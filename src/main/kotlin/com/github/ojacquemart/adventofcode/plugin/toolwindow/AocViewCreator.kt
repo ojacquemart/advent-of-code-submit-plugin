@@ -18,7 +18,6 @@ import com.intellij.openapi.actionSystem.DefaultActionGroup
 import com.intellij.openapi.application.ApplicationManager
 import com.intellij.openapi.diagnostic.thisLogger
 import com.intellij.openapi.fileEditor.FileEditorManager
-import com.intellij.openapi.fileEditor.OpenFileDescriptor
 import com.intellij.openapi.project.DumbAwareAction
 import com.intellij.openapi.project.Project
 import com.intellij.ui.PopupHandler
@@ -80,7 +79,7 @@ class AocViewCreator(
         thisLogger().debug("Selected day ${day.day} of year ${day.year}")
 
         if (Jcef.isSupported) {
-            FileEditorManager.getInstance(project).openFileEditor(OpenFileDescriptor(project, day), true)
+            FileEditorManager.getInstance(project).openFile(day, true)
         } else {
             // No embedded browser on this IDE runtime: show the puzzle in the system browser
             BrowserUtil.browse(day.puzzleUrl)
