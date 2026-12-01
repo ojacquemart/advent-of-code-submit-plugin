@@ -42,7 +42,7 @@ jobs:
             # A cache entry per verified build tells us this build was already checked
             - name: Look up previous verification
               id: seen
-              uses: actions/cache/restore@v4
+              uses: actions/cache/restore@v6
               with:
                   path: .ide-verified
                   key: ide-verified-${{ steps.ide.outputs.build }}
@@ -75,7 +75,7 @@ jobs:
 
             - name: Save verification marker
               if: steps.verify.outcome == 'success' && steps.seen.outputs.cache-hit != 'true'
-              uses: actions/cache/save@v4
+              uses: actions/cache/save@v6
               with:
                   path: .ide-verified
                   key: ide-verified-${{ steps.ide.outputs.build }}
